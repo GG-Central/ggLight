@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GG Central - DMX Control</title>
+  <!-- Tailwind Play CDN: keeps this a no-build-step static frontend, same as
+       the rest of the app. If the cafe network ever has no internet access,
+       swap this for a locally-built Tailwind stylesheet. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen font-sans">
+  <header class="flex items-center justify-between px-6 py-4 border-b border-gray-800">
+    <img src="logo.png" alt="GG Central Esports Gaming Hub" class="h-10 w-auto" />
+    <div class="flex items-center gap-2 text-sm text-gray-400" id="status">
+      <span class="w-2.5 h-2.5 rounded-full bg-gray-500" id="statusDot"></span>
+      <span id="statusText">checking...</span>
+      <button id="reconnectBtn"
+        class="hidden ml-1 px-2 py-1 text-xs rounded border border-gray-600 hover:border-gray-400 text-gray-300 transition-colors">
+        Reconnect
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-2xl mx-auto p-5">
+    <button id="blackoutBtn"
+      class="block w-full py-4 mb-5 text-lg font-bold tracking-wide text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors">
+      BLACKOUT
+    </button>
+
+    <section class="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+      <h2 class="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Master Color (all bars)</h2>
+      <div class="flex items-center gap-3">
+        <input type="color" id="masterPicker" value="#0040ff"
+          class="h-9 w-14 rounded border border-gray-700 bg-transparent cursor-pointer" />
+        <span id="masterHexLabel" class="text-sm text-gray-300">#0040ff</span>
+      </div>
+    </section>
+
+    <section class="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+      <h2 class="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Presets</h2>
+      <div class="flex flex-wrap gap-2" id="presets"></div>
+    </section>
+
+    <section class="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+      <h2 class="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Effects</h2>
+      <div class="flex flex-wrap gap-2" id="effects"></div>
+    </section>
+
+    <section class="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+      <h2 class="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Brightness</h2>
+      <div class="flex items-center gap-3">
+        <input type="range" id="brightnessSlider" min="0" max="100" value="100" class="flex-1 accent-emerald-500" />
+        <span id="brightnessLabel" class="text-sm text-gray-300 w-12 text-right">100%</span>
+      </div>
+    </section>
+
+    <section class="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+      <h2 class="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Light Bars</h2>
+      <div class="grid grid-cols-4 sm:grid-cols-6 gap-3" id="fixtures"></div>
+    </section>
+  </main>
+
+  <div id="toasts" class="fixed bottom-4 right-4 flex flex-col gap-2 z-50 max-w-xs"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

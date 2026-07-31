@@ -1,0 +1,15 @@
+{
+  "name": "gglight",
+  "version": "1.0.0",
+  "description": "DMX lighting control for the gaming cafe (16x ENDYSHOW RGB bars over Enttec Open DMX USB)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "dmx": "^0.25.1",
+    "express": "^4.19.2",
+    "serialport": "^11.0.1"
+  }
+}
