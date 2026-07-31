@@ -87,9 +87,23 @@ npm install
 npm start
 ```
 
-Then open `http://localhost:3000` in a browser (works on the cafe PC or
-any device on the same network - just use that PC's LAN IP instead of
-localhost).
+The server listens on every network interface (`0.0.0.0`), not just
+localhost. On startup it prints every URL it's actually reachable at,
+including the LAN address(es) - use one of those from another device
+(phone, second PC, a Pi):
+
+```
+ggLight server listening:
+  http://localhost:3000  (this machine only)
+  http://192.168.1.42:3000  (Wi-Fi - use this from other devices)
+```
+
+If another device can't reach it even though the address looks right,
+**Windows Firewall is the usual culprit** - it blocks unsolicited inbound
+connections by default, especially on a network profile set to "Public"
+instead of "Private". Either allow Node.js / port 3000 through Windows
+Defender Firewall (Control Panel -> Windows Defender Firewall -> Allow an
+app), or set the network to "Private" in Windows network settings.
 
 The server auto-detects the USB-DMX cable by its FTDI vendor ID (0403) at
 startup. If you have other FTDI devices plugged in and auto-detect grabs
@@ -147,6 +161,28 @@ section in the UI, or `POST /api/effect/start { "name": "blueWave" }` /
   just `"blueWave"`); cancelled automatically by any manual color change
 - `POST /api/effect/stop` - stop the running effect and hold the last
   static color
+- `GET  /api/update/status` - `{ branch, localCommit, remoteCommit, behind, ahead, updateAvailable, checkedAt, error }`
+- `POST /api/update/check` - force an immediate `git fetch` + recompute
+- `POST /api/update/pull` - fast-forward `git pull`; refuses if there are
+  uncommitted local changes or if it can't fast-forward
+
+## Checking for updates
+
+The dashboard shows the running branch + short commit hash in the header
+(e.g. `main @ b98b513`), and a banner appears when the deployed checkout
+is behind `origin` with a **Pull Update** button.
+
+- Requires this directory to be a git repo with a configured upstream
+  (already true here - `origin` -> `github.com/KayTwenty/ggLight`).
+- Checked automatically once at startup and every 30 minutes after
+  (`gitUpdater.js`); the dashboard itself polls the cached result every 5
+  minutes, so it never triggers a network call on its own.
+- Pulling is fast-forward-only and refuses if there are uncommitted local
+  changes (e.g. a hand-edited `config.js`) - commit or stash first.
+- **Pulling does NOT restart the server.** Node doesn't hot-reload changed
+  files on a running process, so new code only takes effect once you close
+  the server window and re-run `start.bat`. The UI reminds you of this
+  after a successful pull.
 
 ## Notes on the hardware/driver
 

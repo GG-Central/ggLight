@@ -355,6 +355,67 @@ function buildReconnect() {
   });
 }
 
+// --- Update checker ----------------------------------------------------------
+
+function applyUpdateStatus(state) {
+  const versionText = document.getElementById('versionText');
+  if (versionText && state.branch && state.localCommit) {
+    versionText.textContent = `${state.branch} @ ${state.localCommit}`;
+  }
+
+  const banner = document.getElementById('updateBanner');
+  const bannerText = document.getElementById('updateBannerText');
+  if (!banner || !bannerText) return;
+
+  if (state.updateAvailable) {
+    const commits = state.behind === 1 ? '1 commit' : `${state.behind} commits`;
+    bannerText.textContent =
+      `Update available - ${commits} behind on ${state.branch} ` +
+      `(${state.localCommit} → ${state.remoteCommit}). ` +
+      `Pulling requires restarting the server afterward.`;
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+  }
+}
+
+async function fetchUpdateStatus() {
+  try {
+    const res = await fetch('/api/update/status');
+    const data = await res.json();
+    applyUpdateStatus(data);
+  } catch {
+    // Non-critical background check - fail silently rather than toast-spam
+    // staff about something that doesn't affect the lights.
+  }
+}
+
+function buildUpdateChecker() {
+  const btn = document.getElementById('pullUpdateBtn');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    btn.textContent = 'Pulling...';
+    try {
+      const res = await fetch('/api/update/pull', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast('Updated - restart the server (close and re-run start.bat) to load the new code.', 'success');
+        applyUpdateStatus(data.status);
+      } else {
+        showToast(data.error || 'Pull failed', 'error');
+      }
+    } catch {
+      showToast('Network error while pulling update', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Pull Update';
+    }
+  });
+
+  fetchUpdateStatus();
+  setInterval(fetchUpdateStatus, 5 * 60 * 1000); // 5 min - git state changes rarely
+}
+
 // --- Init ------------------------------------------------------------------------
 
 async function init() {
@@ -364,6 +425,7 @@ async function init() {
   buildBrightnessSlider();
   buildBlackout();
   buildReconnect();
+  buildUpdateChecker();
 
   await fetchStatus();
 

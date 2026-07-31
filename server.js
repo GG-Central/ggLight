@@ -5,8 +5,10 @@
 
 const express = require('express');
 const path = require('path');
+const os = require('os');
 const config = require('./config');
 const DmxController = require('./dmxController');
+const gitUpdater = require('./gitUpdater');
 
 const app = express();
 const controller = new DmxController();
@@ -100,7 +102,58 @@ app.post('/api/reconnect', async (req, res) => {
   }
 });
 
+// GET /api/update/status - last-known git status (branch, local/remote
+// commit, ahead/behind counts). Never hits the network itself - just serves
+// whatever the periodic/manual check last found, so the dashboard can poll
+// it cheaply and often.
+app.get('/api/update/status', (req, res) => {
+  res.json(gitUpdater.getStatus());
+});
+
+// POST /api/update/check - force an immediate `git fetch` + recompute
+// (the "Check now" path; also runs automatically every 30 minutes and once
+// at startup).
+app.post('/api/update/check', async (req, res) => {
+  const state = await gitUpdater.checkNow();
+  res.json(state);
+});
+
+// POST /api/update/pull - fast-forward pull from the remote. Refuses if
+// there are uncommitted local changes or the pull can't fast-forward.
+// Pulling new code does NOT restart the server - Node won't pick up file
+// changes on a running process, so the response/UI should make clear a
+// manual restart (re-run start.bat) is still needed.
+app.post('/api/update/pull', async (req, res) => {
+  try {
+    const result = await gitUpdater.pull();
+    res.json({ ok: true, output: result.output, status: result.state });
+  } catch (err) {
+    res.status(500).json({ error: err.message, status: gitUpdater.getStatus() });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
+// Explicit 0.0.0.0 rather than relying on Node's default, so this reliably
+// answers on every network interface - not just localhost. That's what
+// makes it reachable from another device on the LAN (a phone, a second PC,
+// a Pi) via this machine's actual IP instead of only from itself.
+const HOST = '0.0.0.0';
+
+// Every non-internal IPv4 address this machine currently has, so the
+// startup log can print the actual URL(s) to hand out - "use the LAN IP"
+// is useless advice if nothing tells you what that IP is.
+function lanAddresses() {
+  const interfaces = os.networkInterfaces();
+  const addresses = [];
+  for (const name of Object.keys(interfaces)) {
+    for (const iface of interfaces[name]) {
+      if (iface.family === 'IPv4' && !iface.internal) {
+        addresses.push({ name, address: iface.address });
+      }
+    }
+  }
+  return addresses;
+}
 
 async function start() {
   try {
@@ -111,8 +164,19 @@ async function start() {
     console.error('[dmx] server will still start, but /api/status will report disconnected until this is fixed.');
   }
 
-  app.listen(PORT, () => {
-    console.log(`ggLight server listening on http://localhost:${PORT}`);
+  gitUpdater.startAutoCheck();
+
+  app.listen(PORT, HOST, () => {
+    console.log('ggLight server listening:');
+    console.log(`  http://localhost:${PORT}  (this machine only)`);
+    const addresses = lanAddresses();
+    if (addresses.length) {
+      addresses.forEach(({ name, address }) => {
+        console.log(`  http://${address}:${PORT}  (${name} - use this from other devices)`);
+      });
+    } else {
+      console.log('  No LAN network interface detected - other devices on the network won\'t be able to reach this.');
+    }
   });
 }
 
