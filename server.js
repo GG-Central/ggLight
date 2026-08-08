@@ -9,9 +9,12 @@ const os = require('os');
 const config = require('./config');
 const DmxController = require('./dmxController');
 const gitUpdater = require('./gitUpdater');
+const scheduleManager = require('./scheduleManager');
 
 const app = express();
 const controller = new DmxController();
+
+scheduleManager.start(controller);
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -116,6 +119,40 @@ app.get('/api/update/status', (req, res) => {
 app.post('/api/update/check', async (req, res) => {
   const state = await gitUpdater.checkNow();
   res.json(state);
+});
+
+// GET /api/schedule - current schedule config + open/closed state.
+app.get('/api/schedule', (req, res) => {
+  res.json(scheduleManager.getStatus());
+});
+
+// POST /api/schedule { enabled?, hours? } - update schedule settings.
+// hours: { "0": { open: "HH:MM", close: "HH:MM" }, ... } (keys 0-6 = Sun-Sat).
+function isValidTime(str) {
+  return typeof str === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(str);
+}
+
+app.post('/api/schedule', (req, res) => {
+  const body = req.body || {};
+
+  if (body.enabled !== undefined && typeof body.enabled !== 'boolean') {
+    return res.status(400).json({ error: 'enabled must be a boolean.' });
+  }
+
+  if (body.hours !== undefined) {
+    for (const [day, times] of Object.entries(body.hours)) {
+      const d = Number(day);
+      if (!Number.isInteger(d) || d < 0 || d > 6) {
+        return res.status(400).json({ error: `Invalid day key: ${day}` });
+      }
+      if (!times || typeof times !== 'object' || !isValidTime(times.open) || !isValidTime(times.close)) {
+        return res.status(400).json({ error: `Day ${day}: open and close must be HH:MM strings.` });
+      }
+    }
+  }
+
+  const updated = scheduleManager.updateSchedule(body);
+  res.json({ ok: true, ...updated });
 });
 
 // POST /api/update/pull - fast-forward pull from the remote. Refuses if

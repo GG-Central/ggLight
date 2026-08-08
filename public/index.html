@@ -4,76 +4,250 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GG Central - DMX Control</title>
-  <!-- Tailwind Play CDN: keeps this a no-build-step static frontend, same as
-       the rest of the app. If the cafe network ever has no internet access,
-       swap this for a locally-built Tailwind stylesheet. -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Extra-small breakpoint (~iPhone landscape / large phones) so the light
+    // bar grid can step from 4 to 5 columns before the sm breakpoint.
+    tailwind.config = { theme: { extend: { screens: { xs: '400px' } } } };
+  </script>
+  <style>
+    /* Soft, low-contrast ambient wash – calm teal + indigo, kept faint so
+       the dark slate background stays easy on the eyes. */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(60rem 60rem at 15% -10%, rgba(45, 212, 191, 0.07), transparent 60%),
+        radial-gradient(50rem 50rem at 100% 0%, rgba(96, 165, 250, 0.06), transparent 55%),
+        radial-gradient(50rem 50rem at 50% 120%, rgba(129, 140, 248, 0.05), transparent 55%);
+    }
+
+    /* Refined range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #2dd4bf, #5eead4);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      border: 2px solid #2dd4bf;
+      cursor: pointer;
+      box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.15);
+      transition: box-shadow 0.15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 0 6px rgba(45, 212, 191, 0.22);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      border: 2px solid #2dd4bf;
+      cursor: pointer;
+    }
+
+    /* Native color inputs: strip default chrome for a clean swatch */
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      background: transparent;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 0.5rem; }
+    input[type="color"]::-moz-color-swatch { border: none; border-radius: 0.5rem; }
+
+    .card {
+      background: linear-gradient(180deg, rgba(51, 65, 85, 0.45), rgba(30, 41, 59, 0.55));
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -22px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Stop iOS Safari from zooming the page when a small input gains focus
+       (any input under 16px triggers auto-zoom). Restored to design sizes
+       on larger screens. */
+    @media (max-width: 640px) {
+      input[type="time"],
+      input[type="text"],
+      input[type="number"] { font-size: 16px; }
+    }
+  </style>
 </head>
-<body class="bg-gray-950 text-gray-100 min-h-screen font-sans">
-  <header class="flex items-center justify-between px-6 py-4 border-b border-gray-800">
-    <div class="flex items-center gap-3">
-      <img src="logo.png" alt="GG Central Esports Gaming Hub" class="h-10 w-auto" />
-      <span id="versionText" class="text-xs text-gray-600"></span>
+<body class="bg-slate-900 text-slate-200 min-h-screen font-sans antialiased selection:bg-teal-400/30">
+
+  <header class="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 py-3 sm:py-4
+                 border-b border-white/5 bg-slate-900/70 backdrop-blur-xl">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      <img src="logo.png" alt="GG Central Esports Gaming Hub" class="h-8 sm:h-10 w-auto shrink-0" />
+      <span id="versionText" class="hidden sm:inline text-[11px] text-slate-500 font-mono"></span>
     </div>
-    <div class="flex items-center gap-2 text-sm text-gray-400" id="status">
-      <span class="w-2.5 h-2.5 rounded-full bg-gray-500" id="statusDot"></span>
-      <span id="statusText">checking...</span>
+    <div class="flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm text-slate-400 px-2.5 sm:px-3 py-1.5 rounded-full
+                bg-white/5 border border-white/5 min-w-0" id="status">
+      <span class="w-2.5 h-2.5 rounded-full bg-slate-500 transition-colors shrink-0" id="statusDot"></span>
+      <span id="statusText" class="truncate">checking...</span>
       <button id="reconnectBtn"
-        class="hidden ml-1 px-2 py-1 text-xs rounded border border-gray-600 hover:border-gray-400 text-gray-300 transition-colors">
+        class="hidden ml-0.5 shrink-0 px-2.5 py-1 text-xs rounded-full border border-slate-600 hover:border-teal-400 hover:text-teal-300 text-slate-300 transition-colors">
         Reconnect
       </button>
     </div>
   </header>
 
-  <main class="max-w-2xl mx-auto p-5">
+  <main class="w-full px-3 sm:px-6 lg:px-10 py-4 sm:py-6 space-y-4 sm:space-y-5">
+
+    <!-- Update banner -->
     <div id="updateBanner"
-      class="hidden mb-5 px-4 py-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-200 flex items-center justify-between gap-3 flex-wrap">
+      class="hidden px-4 py-3 rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-200/90
+             flex items-center justify-between gap-3 flex-wrap">
       <span id="updateBannerText" class="text-sm"></span>
       <button id="pullUpdateBtn"
-        class="px-3 py-1.5 text-sm rounded-md bg-amber-500 hover:bg-amber-400 text-gray-950 font-semibold transition-colors">
+        class="px-3 py-1.5 text-sm rounded-md bg-amber-400/90 hover:bg-amber-300 text-slate-900 font-semibold transition-colors">
         Pull Update
       </button>
     </div>
 
+    <!-- BLACKOUT – full width -->
     <button id="blackoutBtn"
-      class="block w-full py-4 mb-5 text-lg font-bold tracking-wide text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors">
-      BLACKOUT
+      class="group relative block w-full py-4 sm:py-5 rounded-2xl overflow-hidden
+             text-lg sm:text-xl font-extrabold tracking-[0.15em] sm:tracking-[0.25em] text-white
+             bg-gradient-to-b from-rose-500 to-rose-600 hover:from-rose-400 hover:to-rose-500
+             active:scale-[0.995] transition-all
+             shadow-[0_18px_40px_-20px_rgba(244,63,94,0.75)] ring-1 ring-rose-300/25">
+      <span class="relative z-10 inline-flex items-center gap-3">⚡ BLACKOUT</span>
+      <span class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity
+                   bg-[radial-gradient(20rem_8rem_at_50%_-30%,rgba(255,255,255,0.2),transparent)]"></span>
     </button>
 
-    <section class="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-      <h2 class="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Master Color (all bars)</h2>
-      <div class="flex items-center gap-3">
-        <input type="color" id="masterPicker" value="#0040ff"
-          class="h-9 w-14 rounded border border-gray-700 bg-transparent cursor-pointer" />
-        <span id="masterHexLabel" class="text-sm text-gray-300">#0040ff</span>
+    <!-- Controls row: 3 equal cols on lg+, 2 on tablet, stacked on mobile -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+
+      <!-- Master Color + Brightness combined -->
+      <section class="card rounded-2xl p-4 sm:p-6 flex flex-col gap-5 sm:gap-6 sm:col-span-2 lg:col-span-1">
+        <div>
+          <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold mb-4">Master Color</h2>
+          <div class="flex items-center gap-4">
+            <div class="relative">
+              <input type="color" id="masterPicker" value="#0040ff"
+                class="h-14 w-24 rounded-xl ring-1 ring-white/10 shadow-inner" />
+            </div>
+            <div class="flex flex-col">
+              <span class="text-[11px] uppercase tracking-wider text-slate-500">Hex</span>
+              <span id="masterHexLabel" class="text-base text-slate-200 font-mono">#0040ff</span>
+            </div>
+          </div>
+        </div>
+        <div class="border-t border-white/5 pt-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold">Brightness</h2>
+            <span id="brightnessLabel" class="text-sm text-teal-300 font-mono">100%</span>
+          </div>
+          <input type="range" id="brightnessSlider" min="0" max="100" value="100" class="w-full" />
+        </div>
+      </section>
+
+      <!-- Presets -->
+      <section class="card rounded-2xl p-4 sm:p-6">
+        <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold mb-4">Presets</h2>
+        <div class="flex flex-wrap gap-2.5" id="presets"></div>
+      </section>
+
+      <!-- Effects -->
+      <section class="card rounded-2xl p-4 sm:p-6">
+        <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold mb-4">Effects</h2>
+        <div class="flex flex-wrap gap-2.5" id="effects"></div>
+      </section>
+
+    </div>
+
+    <!-- Light Bars – full width, up to 10 cols on wide screens -->
+    <section class="card rounded-2xl p-4 sm:p-6">
+      <div class="flex items-center justify-between gap-2 mb-4 sm:mb-5">
+        <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold">Light Bars</h2>
+        <span class="text-[11px] text-slate-500 text-right">Tap a swatch to set a bar</span>
       </div>
+      <div class="grid grid-cols-4 xs:grid-cols-5 sm:grid-cols-8 xl:grid-cols-10 gap-2 sm:gap-3" id="fixtures"></div>
     </section>
 
-    <section class="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-      <h2 class="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Presets</h2>
-      <div class="flex flex-wrap gap-2" id="presets"></div>
-    </section>
+    <!-- Auto Schedule – full width, days in 2-col table layout on lg+ -->
+    <section class="card rounded-2xl p-4 sm:p-6">
 
-    <section class="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-      <h2 class="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Effects</h2>
-      <div class="flex flex-wrap gap-2" id="effects"></div>
-    </section>
-
-    <section class="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-      <h2 class="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Brightness</h2>
-      <div class="flex items-center gap-3">
-        <input type="range" id="brightnessSlider" min="0" max="100" value="100" class="flex-1 accent-emerald-500" />
-        <span id="brightnessLabel" class="text-sm text-gray-300 w-12 text-right">100%</span>
+      <div class="flex items-center justify-between gap-4 mb-2 flex-wrap">
+        <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold">Auto Schedule</h2>
+        <div class="flex items-center gap-3">
+          <span id="scheduleStatusBadge"
+            class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-white/5">—</span>
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <span class="text-xs text-slate-400">Enabled</span>
+            <input type="checkbox" id="scheduleEnabled" class="accent-teal-500 w-4 h-4 cursor-pointer" />
+          </label>
+        </div>
       </div>
+
+      <p class="text-xs text-slate-400 mb-1">
+        Eastern Time: <span id="scheduleCurrentTime" class="text-slate-200 font-mono">—</span>
+        &ensp;·&ensp;
+        <span id="scheduleOpenStatus" class="text-slate-400">—</span>
+      </p>
+      <p class="text-xs text-slate-500 mb-6">
+        Blue Wave starts at open · lights black out at close.
+        AM close times (e.g. 02:30) are the following calendar day.
+      </p>
+
+      <!-- Days split across two tables side-by-side on lg+ -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-1 mb-6">
+
+        <table class="w-full table-fixed text-sm border-collapse">
+          <thead>
+            <tr class="text-left">
+              <th class="pb-2 text-[11px] uppercase tracking-wider font-medium text-slate-500 w-24 sm:w-32">Day</th>
+              <th class="pb-2 pl-2 sm:pl-3 text-[11px] uppercase tracking-wider font-medium text-slate-500">Opens</th>
+              <th class="pb-2 pl-2 sm:pl-3 text-[11px] uppercase tracking-wider font-medium text-slate-500">Closes</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleTableBodyA"></tbody>
+        </table>
+
+        <table class="w-full table-fixed text-sm border-collapse">
+          <thead>
+            <tr class="text-left">
+              <th class="pb-2 text-[11px] uppercase tracking-wider font-medium text-slate-500 w-24 sm:w-32">Day</th>
+              <th class="pb-2 pl-2 sm:pl-3 text-[11px] uppercase tracking-wider font-medium text-slate-500">Opens</th>
+              <th class="pb-2 pl-2 sm:pl-3 text-[11px] uppercase tracking-wider font-medium text-slate-500">Closes</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleTableBodyB"></tbody>
+        </table>
+
+      </div>
+
+      <button id="scheduleSaveBtn"
+        class="w-full sm:w-auto px-5 py-2.5 text-sm rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold
+               transition-colors shadow-[0_12px_28px_-16px_rgba(45,212,191,0.8)] ring-1 ring-teal-300/25">
+        Save Schedule
+      </button>
     </section>
 
-    <section class="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-      <h2 class="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Light Bars</h2>
-      <div class="grid grid-cols-4 sm:grid-cols-6 gap-3" id="fixtures"></div>
-    </section>
   </main>
 
-  <div id="toasts" class="fixed bottom-4 right-4 flex flex-col gap-2 z-50 max-w-xs"></div>
+  <div id="toasts" class="fixed bottom-4 right-3 left-3 sm:left-auto sm:right-4 flex flex-col gap-2 z-50 sm:max-w-xs"></div>
 
   <script src="app.js"></script>
 </body>
