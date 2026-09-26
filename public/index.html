@@ -3,252 +3,211 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GG Central - DMX Control</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    // Extra-small breakpoint (~iPhone landscape / large phones) so the light
-    // bar grid can step from 4 to 5 columns before the sm breakpoint.
-    tailwind.config = { theme: { extend: { screens: { xs: '400px' } } } };
-  </script>
-  <style>
-    /* Soft, low-contrast ambient wash – calm teal + indigo, kept faint so
-       the dark slate background stays easy on the eyes. */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      background:
-        radial-gradient(60rem 60rem at 15% -10%, rgba(45, 212, 191, 0.07), transparent 60%),
-        radial-gradient(50rem 50rem at 100% 0%, rgba(96, 165, 250, 0.06), transparent 55%),
-        radial-gradient(50rem 50rem at 50% 120%, rgba(129, 140, 248, 0.05), transparent 55%);
-    }
-
-    /* Refined range slider */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 6px;
-      border-radius: 9999px;
-      background: linear-gradient(90deg, #2dd4bf, #5eead4);
-      outline: none;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 9999px;
-      background: #f1f5f9;
-      border: 2px solid #2dd4bf;
-      cursor: pointer;
-      box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.15);
-      transition: box-shadow 0.15s;
-    }
-    input[type="range"]::-webkit-slider-thumb:hover {
-      box-shadow: 0 0 0 6px rgba(45, 212, 191, 0.22);
-    }
-    input[type="range"]::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 9999px;
-      background: #f1f5f9;
-      border: 2px solid #2dd4bf;
-      cursor: pointer;
-    }
-
-    /* Native color inputs: strip default chrome for a clean swatch */
-    input[type="color"] {
-      -webkit-appearance: none;
-      appearance: none;
-      border: none;
-      padding: 0;
-      cursor: pointer;
-      background: transparent;
-    }
-    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 0.5rem; }
-    input[type="color"]::-moz-color-swatch { border: none; border-radius: 0.5rem; }
-
-    .card {
-      background: linear-gradient(180deg, rgba(51, 65, 85, 0.45), rgba(30, 41, 59, 0.55));
-      border: 1px solid rgba(148, 163, 184, 0.12);
-      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -22px rgba(0, 0, 0, 0.7);
-      backdrop-filter: blur(6px);
-    }
-
-    @keyframes toastIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Stop iOS Safari from zooming the page when a small input gains focus
-       (any input under 16px triggers auto-zoom). Restored to design sizes
-       on larger screens. */
-    @media (max-width: 640px) {
-      input[type="time"],
-      input[type="text"],
-      input[type="number"] { font-size: 16px; }
-    }
-  </style>
+  <meta name="theme-color" content="#070c16" />
+  <title>GG Central - Lighting</title>
+  <link rel="icon" href="logo.png" />
+  <link rel="stylesheet" href="/vendor/fonts/rajdhani/500.css" />
+  <link rel="stylesheet" href="/vendor/fonts/rajdhani/600.css" />
+  <link rel="stylesheet" href="/vendor/fonts/rajdhani/700.css" />
+  <link rel="stylesheet" href="/vendor/fonts/inter/index.css" />
+  <link rel="stylesheet" href="css/app.css" />
 </head>
-<body class="bg-slate-900 text-slate-200 min-h-screen font-sans antialiased selection:bg-teal-400/30">
+<body class="selection:bg-brand-400/30">
 
-  <header class="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 py-3 sm:py-4
-                 border-b border-white/5 bg-slate-900/70 backdrop-blur-xl">
-    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-      <img src="logo.png" alt="GG Central Esports Gaming Hub" class="h-8 sm:h-10 w-auto shrink-0" />
-      <span id="versionText" class="hidden sm:inline text-[11px] text-slate-500 font-mono"></span>
-    </div>
-    <div class="flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm text-slate-400 px-2.5 sm:px-3 py-1.5 rounded-full
-                bg-white/5 border border-white/5 min-w-0" id="status">
-      <span class="w-2.5 h-2.5 rounded-full bg-slate-500 transition-colors shrink-0" id="statusDot"></span>
-      <span id="statusText" class="truncate">checking...</span>
-      <button id="reconnectBtn"
-        class="hidden ml-0.5 shrink-0 px-2.5 py-1 text-xs rounded-full border border-slate-600 hover:border-teal-400 hover:text-teal-300 text-slate-300 transition-colors">
-        Reconnect
-      </button>
+  <header class="sticky top-0 z-30 border-b border-brand-400/10 bg-night-900/80 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:px-8">
+      <img src="logo.png" alt="GG Central Esports Gaming Hub" class="h-9 w-auto shrink-0 sm:h-11" />
+
+      <div class="order-last flex w-full items-center justify-center gap-3 border-t border-white/5 pt-2
+                  sm:order-0 sm:w-auto sm:flex-1 sm:border-0 sm:pt-0" aria-live="off">
+        <div class="font-display text-4xl leading-none font-bold tracking-wide text-white tabular-nums sm:text-5xl">
+          <span id="clockHM">--:--</span><span id="clockSec" class="text-brand-400">:--</span>
+        </div>
+        <div class="flex flex-col leading-tight">
+          <span id="clockAmPm" class="font-display text-lg font-bold text-brand-400">--</span>
+          <span id="clockDate" class="text-[11px] font-medium tracking-wider text-slate-400 uppercase">&nbsp;</span>
+        </div>
+      </div>
+
+      <div class="ml-auto flex items-center gap-2">
+        <div id="statusPill" class="chip border border-white/10 bg-white/5 py-1.5 text-slate-300">
+          <span class="relative flex size-2.5">
+            <span id="statusPing" class="absolute inline-flex h-full w-full rounded-full opacity-60"></span>
+            <span id="statusDot" class="relative inline-flex size-2.5 rounded-full bg-slate-500"></span>
+          </span>
+          <span id="statusText" class="max-w-36 truncate sm:max-w-none">Connecting...</span>
+        </div>
+        <button id="reconnectBtn" class="btn btn-ghost hidden px-3! py-1.5! text-xs" title="Reconnect to the DMX cable">
+          <i data-lucide="refresh-cw" class="size-3.5"></i><span class="hidden sm:inline">Reconnect</span>
+        </button>
+        <button id="openSettings" class="btn btn-ghost p-2.5!" title="Settings" aria-label="Open settings">
+          <i data-lucide="settings" class="size-5"></i>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="w-full px-3 sm:px-6 lg:px-10 py-4 sm:py-6 space-y-4 sm:space-y-5">
+  <main class="mx-auto max-w-[1600px] space-y-5 px-3 py-5 sm:px-6 lg:px-8">
 
     <!-- Update banner -->
-    <div id="updateBanner"
-      class="hidden px-4 py-3 rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-200/90
-             flex items-center justify-between gap-3 flex-wrap">
-      <span id="updateBannerText" class="text-sm"></span>
-      <button id="pullUpdateBtn"
-        class="px-3 py-1.5 text-sm rounded-md bg-amber-400/90 hover:bg-amber-300 text-slate-900 font-semibold transition-colors">
-        Pull Update
-      </button>
+    <div id="updateBanner" class="hidden flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-amber-100">
+      <span class="flex items-center gap-2 text-sm"><i data-lucide="download" class="size-4 shrink-0"></i><span id="updateBannerText"></span></span>
+      <button id="pullUpdateBtn" class="btn py-1.5! bg-amber-400 text-night-950 hover:bg-amber-300">Pull Update</button>
     </div>
 
-    <!-- BLACKOUT – full width -->
-    <button id="blackoutBtn"
-      class="group relative block w-full py-4 sm:py-5 rounded-2xl overflow-hidden
-             text-lg sm:text-xl font-extrabold tracking-[0.15em] sm:tracking-[0.25em] text-white
-             bg-gradient-to-b from-rose-500 to-rose-600 hover:from-rose-400 hover:to-rose-500
-             active:scale-[0.995] transition-all
-             shadow-[0_18px_40px_-20px_rgba(244,63,94,0.75)] ring-1 ring-rose-300/25">
-      <span class="relative z-10 inline-flex items-center gap-3">⚡ BLACKOUT</span>
-      <span class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity
-                   bg-[radial-gradient(20rem_8rem_at_50%_-30%,rgba(255,255,255,0.2),transparent)]"></span>
-    </button>
+    <div class="grid gap-5 lg:grid-cols-12">
 
-    <!-- Controls row: 3 equal cols on lg+, 2 on tablet, stacked on mobile -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-
-      <!-- Master Color + Brightness combined -->
-      <section class="card rounded-2xl p-4 sm:p-6 flex flex-col gap-5 sm:gap-6 sm:col-span-2 lg:col-span-1">
-        <div>
-          <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold mb-4">Master Color</h2>
-          <div class="flex items-center gap-4">
-            <div class="relative">
-              <input type="color" id="masterPicker" value="#0040ff"
-                class="h-14 w-24 rounded-xl ring-1 ring-white/10 shadow-inner" />
-            </div>
-            <div class="flex flex-col">
-              <span class="text-[11px] uppercase tracking-wider text-slate-500">Hex</span>
-              <span id="masterHexLabel" class="text-base text-slate-200 font-mono">#0040ff</span>
-            </div>
+      <!-- Light bars (live view + per-bar control) -->
+      <section class="card flex flex-col p-4 sm:p-6 lg:col-span-8">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h2 class="card-title">Light Bars</h2>
+            <span id="modeChip" class="chip bg-white/5 text-slate-300"></span>
           </div>
+          <span class="flex items-center gap-1.5 text-xs text-slate-500">
+            <i data-lucide="pointer" class="size-3.5"></i> Tap a bar to change just that one
+          </span>
         </div>
-        <div class="border-t border-white/5 pt-5">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold">Brightness</h2>
-            <span id="brightnessLabel" class="text-sm text-teal-300 font-mono">100%</span>
+
+        <div id="bars" class="mt-5 grid flex-1 grid-cols-10 gap-x-1.5 gap-y-3 sm:grid-cols-(--bar-cols) sm:gap-2"></div>
+
+        <div class="mt-6 flex flex-col gap-4 border-t border-white/5 pt-5 sm:flex-row sm:items-center">
+          <div class="flex flex-1 items-center gap-3">
+            <i data-lucide="sun-dim" class="size-5 shrink-0 text-slate-400"></i>
+            <span class="label shrink-0">Brightness</span>
+            <input type="range" id="brightnessSlider" min="0" max="100" value="100" class="range" />
+            <span id="brightnessLabel" class="w-12 shrink-0 text-right font-display text-xl font-bold text-brand-400 tabular-nums">100%</span>
           </div>
-          <input type="range" id="brightnessSlider" min="0" max="100" value="100" class="w-full" />
+          <button id="stopEffectBtn" class="btn btn-ghost hidden">
+            <i data-lucide="square" class="size-4"></i> Stop effect
+          </button>
         </div>
       </section>
 
-      <!-- Presets -->
-      <section class="card rounded-2xl p-4 sm:p-6">
-        <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold mb-4">Presets</h2>
-        <div class="flex flex-wrap gap-2.5" id="presets"></div>
-      </section>
+      <!-- Blackout + colors -->
+      <div class="flex flex-col gap-5 lg:col-span-4">
+        <button id="blackoutBtn"
+          class="group relative flex items-center gap-4 overflow-hidden rounded-2xl bg-linear-to-br from-rose-500 to-rose-700 px-5 py-4 text-left text-white
+                 ring-1 ring-rose-300/30 shadow-[0_18px_40px_-20px_rgb(244_63_94/0.8)] transition-all hover:from-rose-400 hover:to-rose-600 active:scale-[0.99]">
+          <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-white/15">
+            <i data-lucide="power" class="size-6"></i>
+          </span>
+          <span>
+            <span class="block font-display text-2xl leading-none font-bold tracking-[0.2em]">BLACKOUT</span>
+            <span class="text-xs text-rose-100/80">Turn every light off instantly</span>
+          </span>
+        </button>
+
+        <section class="card flex-1 p-4 sm:p-6">
+          <h2 class="card-title">Colors</h2>
+          <p class="mt-1.5 text-xs text-slate-500">Sets every bar to one color (stops any effect).</p>
+
+          <div id="presets" class="mt-4 grid grid-cols-3 gap-2"></div>
+
+          <label class="mt-4 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-white/15 p-2.5 transition-colors hover:border-brand-400/50">
+            <input type="color" id="masterPicker" value="#48b9ff" class="swatch-input h-10 w-14 shrink-0 rounded-lg" />
+            <span class="flex-1">
+              <span class="block text-sm font-semibold text-slate-200">Custom color</span>
+              <span id="masterHexLabel" class="font-mono text-xs text-slate-500 uppercase">#48b9ff</span>
+            </span>
+            <i data-lucide="pipette" class="size-4 text-slate-500"></i>
+          </label>
+        </section>
+      </div>
 
       <!-- Effects -->
-      <section class="card rounded-2xl p-4 sm:p-6">
-        <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold mb-4">Effects</h2>
-        <div class="flex flex-wrap gap-2.5" id="effects"></div>
+      <section class="card p-4 sm:p-6 lg:col-span-12">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 class="card-title">Effects</h2>
+            <p class="mt-1.5 text-xs text-slate-500">Animated scenes. Tap to play, tap again to stop. Tune them in Settings.</p>
+          </div>
+        </div>
+        <div id="effects" class="mt-4 grid grid-cols-1 gap-3 xs:grid-cols-2 lg:grid-cols-4"></div>
       </section>
 
-    </div>
-
-    <!-- Light Bars – full width, up to 10 cols on wide screens -->
-    <section class="card rounded-2xl p-4 sm:p-6">
-      <div class="flex items-center justify-between gap-2 mb-4 sm:mb-5">
-        <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold">Light Bars</h2>
-        <span class="text-[11px] text-slate-500 text-right">Tap a swatch to set a bar</span>
-      </div>
-      <div class="grid grid-cols-4 xs:grid-cols-5 sm:grid-cols-8 xl:grid-cols-10 gap-2 sm:gap-3" id="fixtures"></div>
-    </section>
-
-    <!-- Auto Schedule – full width, days in 2-col table layout on lg+ -->
-    <section class="card rounded-2xl p-4 sm:p-6">
-
-      <div class="flex items-center justify-between gap-4 mb-2 flex-wrap">
-        <h2 class="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-semibold">Auto Schedule</h2>
-        <div class="flex items-center gap-3">
-          <span id="scheduleStatusBadge"
-            class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-white/5">—</span>
-          <label class="flex items-center gap-2 cursor-pointer select-none">
-            <span class="text-xs text-slate-400">Enabled</span>
-            <input type="checkbox" id="scheduleEnabled" class="accent-teal-500 w-4 h-4 cursor-pointer" />
+      <!-- Auto schedule -->
+      <section class="card p-4 sm:p-6 lg:col-span-12">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h2 class="card-title">Auto Schedule</h2>
+            <span id="scheduleBadge" class="chip bg-white/5 text-slate-400">—</span>
+          </div>
+          <label class="flex cursor-pointer items-center gap-2.5 select-none">
+            <span class="text-sm text-slate-300">Enabled</span>
+            <input type="checkbox" id="scheduleEnabled" class="switch" />
           </label>
         </div>
-      </div>
 
-      <p class="text-xs text-slate-400 mb-1">
-        Eastern Time: <span id="scheduleCurrentTime" class="text-slate-200 font-mono">—</span>
-        &ensp;·&ensp;
-        <span id="scheduleOpenStatus" class="text-slate-400">—</span>
-      </p>
-      <p class="text-xs text-slate-500 mb-6">
-        Blue Wave starts at open · lights black out at close.
-        AM close times (e.g. 02:30) are the following calendar day.
-      </p>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          <div class="flex items-center gap-3 rounded-xl bg-night-950/40 px-4 py-3 ring-1 ring-white/5">
+            <i data-lucide="calendar-clock" class="size-5 shrink-0 text-brand-400"></i>
+            <div class="min-w-0">
+              <div class="label">Next up</div>
+              <div id="scheduleNext" class="truncate text-sm font-semibold text-slate-100">—</div>
+            </div>
+          </div>
+          <label class="flex items-center gap-3 rounded-xl bg-night-950/40 px-4 py-3 ring-1 ring-white/5">
+            <i data-lucide="sparkles" class="size-5 shrink-0 text-brand-400"></i>
+            <div class="min-w-0 flex-1">
+              <div class="label">Play at opening</div>
+              <select id="scheduleEffect" class="mt-0.5 w-full cursor-pointer bg-transparent text-sm font-semibold text-slate-100 focus:outline-none"></select>
+            </div>
+          </label>
+        </div>
 
-      <!-- Days split across two tables side-by-side on lg+ -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-1 mb-6">
+        <p class="mt-3 text-xs text-slate-500">
+          Lights turn on with the chosen effect at opening and black out at closing (Eastern Time).
+          Close times after midnight (e.g. 2:30 AM) count as the next morning.
+        </p>
 
-        <table class="w-full table-fixed text-sm border-collapse">
-          <thead>
-            <tr class="text-left">
-              <th class="pb-2 text-[11px] uppercase tracking-wider font-medium text-slate-500 w-24 sm:w-32">Day</th>
-              <th class="pb-2 pl-2 sm:pl-3 text-[11px] uppercase tracking-wider font-medium text-slate-500">Opens</th>
-              <th class="pb-2 pl-2 sm:pl-3 text-[11px] uppercase tracking-wider font-medium text-slate-500">Closes</th>
-            </tr>
-          </thead>
-          <tbody id="scheduleTableBodyA"></tbody>
-        </table>
+        <div id="scheduleDays" class="mt-4 grid grid-cols-1 gap-2.5 xs:grid-cols-2 md:grid-cols-4 xl:grid-cols-7"></div>
 
-        <table class="w-full table-fixed text-sm border-collapse">
-          <thead>
-            <tr class="text-left">
-              <th class="pb-2 text-[11px] uppercase tracking-wider font-medium text-slate-500 w-24 sm:w-32">Day</th>
-              <th class="pb-2 pl-2 sm:pl-3 text-[11px] uppercase tracking-wider font-medium text-slate-500">Opens</th>
-              <th class="pb-2 pl-2 sm:pl-3 text-[11px] uppercase tracking-wider font-medium text-slate-500">Closes</th>
-            </tr>
-          </thead>
-          <tbody id="scheduleTableBodyB"></tbody>
-        </table>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button id="scheduleSaveBtn" class="btn btn-primary w-full sm:w-auto" disabled>
+            <i data-lucide="save" class="size-4"></i> Save Hours
+          </button>
+          <button id="scheduleRevertBtn" class="btn btn-ghost hidden">Undo changes</button>
+          <span id="scheduleDirty" class="hidden text-xs text-amber-300">You have unsaved hour changes.</span>
+        </div>
+      </section>
+    </div>
 
-      </div>
-
-      <button id="scheduleSaveBtn"
-        class="w-full sm:w-auto px-5 py-2.5 text-sm rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold
-               transition-colors shadow-[0_12px_28px_-16px_rgba(45,212,191,0.8)] ring-1 ring-teal-300/25">
-        Save Schedule
-      </button>
-    </section>
-
+    <footer class="flex flex-wrap items-center justify-between gap-2 px-1 pb-4 text-[11px] text-slate-600">
+      <span>ggLight · GG Central lighting control</span>
+      <span id="versionText" class="font-mono"></span>
+    </footer>
   </main>
 
-  <div id="toasts" class="fixed bottom-4 right-3 left-3 sm:left-auto sm:right-4 flex flex-col gap-2 z-50 sm:max-w-xs"></div>
+  <div id="settings" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div data-settings-close class="absolute inset-0 bg-night-950/75 backdrop-blur-sm"></div>
+    <aside class="animate-drawer-in absolute top-0 right-0 flex h-full w-full max-w-2xl flex-col border-l border-brand-400/15 bg-night-850 shadow-2xl">
+      <div class="flex items-center justify-between gap-3 border-b border-white/5 px-5 py-4">
+        <div class="flex items-center gap-3">
+          <span class="grid size-9 place-items-center rounded-lg bg-brand-400/15 text-brand-400"><i data-lucide="settings" class="size-5"></i></span>
+          <h2 id="settingsTitle" class="font-display text-2xl font-bold tracking-wide text-white uppercase">Settings</h2>
+        </div>
+        <button data-settings-close class="btn btn-ghost p-2!" aria-label="Close settings"><i data-lucide="x" class="size-5"></i></button>
+      </div>
 
-  <script src="app.js"></script>
+      <nav id="settingsTabs" class="flex gap-1 border-b border-white/5 px-3 py-2" role="tablist"></nav>
+
+      <div id="settingsBody" class="flex-1 overflow-y-auto px-5 py-5"></div>
+
+      <div class="flex flex-wrap items-center gap-2 border-t border-white/5 bg-night-900/60 px-5 py-3">
+        <span id="settingsDirty" class="mr-auto flex items-center gap-1.5 text-xs text-slate-500">
+          <i data-lucide="check" class="size-3.5"></i> All changes saved
+        </span>
+        <button id="settingsDiscard" class="btn btn-ghost" disabled>Discard</button>
+        <button id="settingsSave" class="btn btn-primary" disabled><i data-lucide="save" class="size-4"></i> Save</button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toasts" class="fixed right-3 bottom-4 left-3 z-60 flex flex-col gap-2 sm:left-auto sm:right-4 sm:max-w-sm"></div>
+
+  <script src="/vendor/lucide/lucide.min.js"></script>
+  <script src="/shared/effects.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

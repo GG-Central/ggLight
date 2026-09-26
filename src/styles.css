@@ -1,0 +1,147 @@
+/* Tailwind source. Build with `npm run build:css` (outputs public/css/app.css,
+   which is committed so the cafe PC never needs a build step). */
+@import "tailwindcss";
+
+@source "../public";
+
+@theme {
+  /* Rajdhani: squared, DIN-style face closest to the GG Central logo type. */
+  --font-display: "Rajdhani", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand scale centred on the logo's exact text color, #48B9FF (= 400). */
+  --color-brand-50: #eef8ff;
+  --color-brand-100: #d8efff;
+  --color-brand-200: #b6e2ff;
+  --color-brand-300: #84d0ff;
+  --color-brand-400: #48b9ff;
+  --color-brand-500: #1f9df2;
+  --color-brand-600: #0d7fd4;
+  --color-brand-700: #0c65aa;
+  --color-brand-800: #10558c;
+  --color-brand-900: #134873;
+  --color-brand-950: #0d2d4c;
+
+  /* Deep navy surfaces that sit behind the brand blue. */
+  --color-night-950: #03060c;
+  --color-night-900: #070c16;
+  --color-night-850: #0a111e;
+  --color-night-800: #0e1727;
+  --color-night-700: #152034;
+  --color-night-600: #1d2b44;
+  --color-night-500: #2a3b59;
+
+  --breakpoint-xs: 25rem;
+
+  --animate-toast-in: toast-in 0.2s ease-out;
+  --animate-drawer-in: drawer-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes drawer-in {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+}
+
+@layer base {
+  html { color-scheme: dark; }
+
+  body {
+    @apply bg-night-900 text-slate-200 font-sans antialiased min-h-screen;
+    background-image:
+      radial-gradient(60rem 40rem at 10% -10%, rgb(72 185 255 / 0.10), transparent 60%),
+      radial-gradient(50rem 40rem at 100% 0%, rgb(13 127 212 / 0.10), transparent 55%);
+    background-attachment: fixed;
+  }
+
+  /* Stop iOS Safari zooming the page when a small input gains focus. */
+  @media (max-width: 640px) {
+    input, select { font-size: 16px !important; }
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-brand-400/10 bg-night-800/70 backdrop-blur-md
+           shadow-[0_1px_0_rgb(255_255_255/0.04)_inset,0_20px_40px_-28px_rgb(0_0_0/0.9)];
+  }
+
+  .card-title {
+    @apply font-display text-lg font-bold uppercase tracking-[0.12em] text-brand-400 leading-none;
+  }
+
+  .label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
+           transition-all active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none
+           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400;
+  }
+  .btn-primary {
+    @apply bg-brand-400 text-night-950 hover:bg-brand-300 shadow-[0_10px_30px_-12px_rgb(72_185_255/0.8)];
+  }
+  .btn-ghost {
+    @apply border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:border-white/20;
+  }
+  .btn-danger {
+    @apply border border-rose-400/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20;
+  }
+
+  .input {
+    @apply w-full min-w-0 rounded-lg border border-white/10 bg-night-950/60 px-3 py-2 text-sm text-slate-100
+           placeholder:text-slate-500 transition
+           focus:outline-none focus:ring-2 focus:ring-brand-400/40 focus:border-brand-400/60;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+
+  .tab {
+    @apply flex-1 inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold
+           text-slate-400 transition-colors hover:text-slate-200;
+  }
+  .tab[aria-selected="true"] {
+    @apply bg-brand-400/15 text-brand-300 ring-1 ring-brand-400/30;
+  }
+
+  /* Range slider in brand blue; --fill (0-100%) is set from JS. */
+  .range {
+    @apply w-full h-2 cursor-pointer appearance-none rounded-full outline-none;
+    background: linear-gradient(90deg, var(--color-brand-500), var(--color-brand-300)) 0 / var(--fill, 100%) 100% no-repeat,
+                var(--color-night-600);
+  }
+  .range::-webkit-slider-thumb {
+    @apply appearance-none size-5 rounded-full border-2 border-brand-400 bg-white;
+    box-shadow: 0 0 0 5px rgb(72 185 255 / 0.18);
+  }
+  .range::-moz-range-thumb {
+    @apply size-5 rounded-full border-2 border-brand-400 bg-white;
+  }
+
+  /* Native color inputs without browser chrome. */
+  .swatch-input {
+    @apply cursor-pointer appearance-none border-0 bg-transparent p-0;
+  }
+  .swatch-input::-webkit-color-swatch-wrapper { padding: 0; }
+  .swatch-input::-webkit-color-swatch { border: none; border-radius: 0.5rem; }
+  .swatch-input::-moz-color-swatch { border: none; border-radius: 0.5rem; }
+
+  /* Toggle switch built on a checkbox. */
+  .switch {
+    @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-night-600 transition-colors
+           checked:bg-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400;
+  }
+  .switch::after {
+    content: "";
+    @apply absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform;
+  }
+  .switch:checked::after { transform: translateX(1.25rem); }
+
+  input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.7); cursor: pointer; }
+}

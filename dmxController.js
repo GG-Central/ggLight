@@ -14,8 +14,8 @@ const fs = require('fs');
 const path = require('path');
 const DMX = require('dmx');
 const { SerialPort } = require('serialport');
-const config = require('./config');
-const effects = require('./effects');
+const { config } = require('./settings');
+const { renderers: effects } = require('./effects');
 
 const STATE_FILE = path.join(__dirname, 'state.json');
 const SAVE_DEBOUNCE_MS = 300;
@@ -59,7 +59,7 @@ class DmxController {
   }
 
   // Find the FTDI (vendor 0403) USB-DMX cable's serial port automatically,
-  // unless a manual override is set in config.js.
+  // unless a COM port was picked in Settings > Hardware.
   async findFtdiPort() {
     if (config.dmx.manualPort) {
       return config.dmx.manualPort;
@@ -74,7 +74,7 @@ class DmxController {
       const available = ports.map(p => `${p.path} (vendor ${p.vendorId || 'unknown'})`).join(', ') || 'none';
       throw new Error(
         `No FTDI (vendor ${config.dmx.ftdiVendorId}) USB-DMX device found. ` +
-        `Ports seen: ${available}. Set dmx.manualPort in config.js to override.`
+        `Ports seen: ${available}. Pick the COM port in Settings > Hardware to override.`
       );
     }
 
@@ -224,6 +224,23 @@ class DmxController {
     this.scheduleSave();
   }
 
+  // Called after the Settings menu changes the bar count or channel layout.
+  // Grows/shrinks the stored per-bar colors to match, zeroes the whole
+  // universe (so channels that no longer belong to any bar don't keep their
+  // old values), then re-sends the current picture.
+  applyLayoutChange() {
+    for (let id = 1; id <= config.fixtureCount; id++) {
+      if (!this.fixtureColors[id]) this.fixtureColors[id] = { r: 0, g: 0, b: 0 };
+    }
+    for (const id of Object.keys(this.fixtureColors)) {
+      if (Number(id) > config.fixtureCount) delete this.fixtureColors[id];
+    }
+    if (this.connected) this.dmx.updateAll(this.universe, 0);
+    // A running effect's own timer re-sends within one tick.
+    if (!this.effectName) this.pushFrame();
+    else this.scheduleSave();
+  }
+
   // Start an animated effect by name (must match a function exported from
   // effects.js and have a matching config.effects.<name> options object).
   // Overrides whatever static color was showing until stopEffect() is
@@ -233,8 +250,7 @@ class DmxController {
     if (!fn) {
       throw new Error(`Unknown effect "${name}". Available: ${Object.keys(effects).join(', ')}`);
     }
-    const options = config.effects[name];
-    if (!options) {
+    if (!config.effects[name]) {
       throw new Error(`No config.effects.${name} tuning options found.`);
     }
 
@@ -243,7 +259,9 @@ class DmxController {
     this.effectStartedAt = Date.now();
     this.effectTimer = setInterval(() => {
       const elapsedSeconds = (Date.now() - this.effectStartedAt) / 1000;
-      const colors = fn(elapsedSeconds, config.fixtureCount, options);
+      // Options are re-read every tick so tuning changes saved from the
+      // Settings menu apply to a running effect immediately.
+      const colors = fn(elapsedSeconds, config.fixtureCount, config.effects[name]);
       this.sendFrame(colors);
     }, EFFECT_FRAME_MS);
   }

@@ -1,8 +1,11 @@
 // ---------------------------------------------------------------------------
-// config.js
+// config.js - FACTORY DEFAULTS
 //
-// All DMX addressing / fixture config lives here so it can be edited
-// without touching server.js / dmxController.js.
+// Staff should change these from the dashboard's Settings menu (gear icon),
+// not by editing this file. Settings saved from the app are written to
+// settings.json (gitignored) and layered on top of these defaults by
+// settings.js - so pulling an update never conflicts with local tweaks, and
+// "Reset to defaults" in the app brings back exactly what's below.
 // ---------------------------------------------------------------------------
 
 module.exports = {
@@ -105,10 +108,26 @@ module.exports = {
   },
 
   // -------------------------------------------------------------------------
+  // Quick-color buttons shown on the dashboard.
+  // -------------------------------------------------------------------------
+  presets: [
+    { name: 'GG Blue', r: 72, g: 185, b: 255 },
+    { name: 'Deep Blue', r: 0, g: 40, b: 255 },
+    { name: 'Royal Blue', r: 20, g: 80, b: 220 },
+    { name: 'Sky Blue', r: 60, g: 150, b: 255 },
+    { name: 'Ice Blue', r: 150, g: 210, b: 255 },
+    { name: 'Cyan', r: 0, g: 255, b: 255 },
+    { name: 'Purple', r: 150, g: 0, b: 220 },
+    { name: 'Red', r: 255, g: 0, b: 0 },
+    { name: 'White', r: 255, g: 255, b: 255 },
+  ],
+
+  // -------------------------------------------------------------------------
   // Software animated effects (see effects.js for the actual color-generator
-  // functions). These are computed by this app and streamed as regular
-  // static-color frames - not the fixture's own built-in CH6 auto-programs,
-  // which stay disabled (see staticChannelValues.mode above).
+  // functions and what each option means). These are computed by this app and
+  // streamed as regular static-color frames - not the fixture's own built-in
+  // CH6 auto-programs, which stay disabled (see staticChannelValues.mode
+  // above). Every effect in effects.js needs a defaults entry here.
   // -------------------------------------------------------------------------
   effects: {
     // Bright highlight sweeps linearly back and forth across the bars in
@@ -119,6 +138,42 @@ module.exports = {
       width: 5, // how many bars wide the bright highlight is
       colorA: { r: 0, g: 123, b: 255 }, // base deep blue
       colorB: { r: 0, g: 40, b: 255 }, // highlight ice blue
+    },
+    blueBreathe: {
+      periodSeconds: 8,
+      colorA: { r: 0, g: 10, b: 60 },
+      colorB: { r: 72, g: 185, b: 255 },
+    },
+    oceanRipple: {
+      periodSeconds: 5,
+      wavelength: 10,
+      colorA: { r: 0, g: 20, b: 140 },
+      colorB: { r: 0, g: 200, b: 255 },
+    },
+    cometChase: {
+      periodSeconds: 3,
+      tailLength: 6,
+      colorA: { r: 0, g: 8, b: 50 },
+      colorB: { r: 120, g: 210, b: 255 },
+    },
+    iceSparkle: {
+      sparkleSeconds: 1.5,
+      density: 30,
+      colorA: { r: 0, g: 30, b: 180 },
+      colorB: { r: 200, g: 240, b: 255 },
+    },
+    blueBurst: {
+      periodSeconds: 2.5,
+      width: 3,
+      colorA: { r: 0, g: 15, b: 90 },
+      colorB: { r: 72, g: 185, b: 255 },
+    },
+    aurora: {
+      periodSeconds: 12,
+      spread: 1,
+      color1: { r: 0, g: 40, b: 255 },
+      color2: { r: 0, g: 200, b: 255 },
+      color3: { r: 90, g: 60, b: 255 },
     },
   },
 };

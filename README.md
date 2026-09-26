@@ -29,13 +29,13 @@ the bars and cable themselves.
    | CH8 | 7 | Effect background color | held at 0 (irrelevant while static) |
 
    **If your bar's menu shows a different layout, this matters a lot** -
-   update `channelRoles` / `staticChannelValues` in `config.js` to match,
+   update the channel map in the app's **Settings > Hardware** to match,
    or colors will be wrong again (most likely cause: a stray value lands
    on the mode channel and the bar runs a built-in color-chase/sound
    program instead of showing your chosen RGB).
 
 2. **Set each bar's DMX start address**, via its onboard menu, using this
-   formula (also documented in `config.js`):
+   formula (also shown as a chart in **Settings > Hardware**):
 
    `start address = 1 + (bar_number - 1) * 8`
 
@@ -107,45 +107,81 @@ app), or set the network to "Private" in Windows network settings.
 
 The server auto-detects the USB-DMX cable by its FTDI vendor ID (0403) at
 startup. If you have other FTDI devices plugged in and auto-detect grabs
-the wrong one, or auto-detect just fails, set `dmx.manualPort` in
-`config.js` to the exact COM port (e.g. `'COM5'`) and restart.
+the wrong one, or auto-detect just fails, open **Settings > Hardware**, press
+**Scan**, pick the right COM port and Save - it reconnects immediately.
 
-## Config
+## Settings (in the app)
 
-All addressing and channel-layout config lives in `config.js`, with
-comments explaining each field. Edit that file (not the rest of the code)
-if you:
+Everything that used to be hand-edited in `config.js` is now in the
+dashboard's **Settings** menu (gear icon, top right):
 
-- Add/remove bars (`fixtureCount`)
-- Your bar's channel functions are laid out differently than assumed
-  (`channelRoles` / `staticChannelValues`)
-- Need a different DMX refresh rate
-- Need to hardcode the COM port
-- Want to retune an effect's speed/colors/width (`effects`)
+- **Colors** - add/rename/reorder/delete the quick-color buttons.
+- **Effects** - speed, size and colors for every effect, with live previews.
+  Saving updates a running effect instantly.
+- **Hardware** - COM port (with a port scanner), refresh rate, number of
+  bars, channels per bar, the per-bar channel map and fixed channel values,
+  plus a chart of the DMX start address to set on each bar.
+- **System** - connection status/reconnect, version + update check, a quick
+  guide for new staff, and a factory reset.
+
+How it's stored:
+
+- `config.js` is now the **factory defaults** only.
+- Saved settings go to `settings.json` (gitignored, like `state.json`) and
+  are layered on top of the defaults by `settings.js`. Because it's
+  gitignored, local tweaks never block **Pull Update**.
+- Everything is validated server-side; problems are shown in plain language
+  at the top of the Settings drawer and nothing is applied until it's valid.
+- Changing the COM port / refresh rate / vendor ID reconnects automatically;
+  changing the bar count or channel map re-sends the frame immediately. No
+  restart needed for any setting.
+- Delete `settings.json` (or use System > Factory reset) to go back to
+  `config.js`'s defaults.
 
 ## Effects
 
-There's currently one animated effect, **Blue Wave**: a bright highlight
-sweeps back and forth in a straight line across the bars in physical order
-(bar 1 -> bar 20 -> bar 1 -> ...), fading between a dark base blue and a
-brighter highlight blue as it passes. Start/stop it from the "Effects"
-section in the UI, or `POST /api/effect/start { "name": "blueWave" }` /
-`POST /api/effect/stop`.
+Seven blue software effects, all started/stopped from the "Effects" section
+(or `POST /api/effect/start { "name": "..." }` / `POST /api/effect/stop`):
 
-- It runs as a ~20fps software animation (`dmxController.js`'s
+| Name | Key | What it does |
+|------|-----|--------------|
+| Blue Wave | `blueWave` | Highlight sweeps back and forth across the bars |
+| Blue Breathe | `blueBreathe` | All bars fade in and out together |
+| Ocean Ripple | `oceanRipple` | Sine waves roll continuously down the line |
+| Comet Chase | `cometChase` | Bright comet with a fading tail runs bar 1 -> last |
+| Ice Sparkle | `iceSparkle` | Random bars twinkle icy white over deep blue |
+| Blue Burst | `blueBurst` | Pulses burst from the center out to both ends |
+| Aurora | `aurora` | Slow gradient flowing through three blues |
+
+- They run as a ~20fps software animation (`dmxController.js`'s
   `EFFECT_FRAME_MS`) computed by `effects.js`, independent of the DMX wire
   refresh rate - the wire just carries whatever the latest computed frame
   is.
 - Picking any master/preset/per-bar color, or hitting Blackout, cancels the
   effect automatically (manual color control always wins). The Brightness
   slider does *not* cancel it - it dims the effect in place.
-- Speed, sweep width, and the two blue shades are tunable in `config.js`'s
-  `effects.blueWave` - no code changes needed for that.
-- New effects go in `effects.js` as a `(elapsedSeconds, fixtureCount,
-  options) => { [fixtureId]: {r,g,b} }` function, registered in that
-  file's `module.exports`, with a matching tuning-options object added to
-  `config.js`'s `effects`, and one line added to `EFFECTS` in
-  `public/app.js` to get a UI button.
+- The Auto Schedule's "Play at opening" picker chooses which effect starts
+  when the cafe opens (Blue Wave by default).
+- `effects.js` is shared: Node `require()`s it and the browser loads the same
+  file from `/shared/effects.js` for the dashboard previews, so they can't
+  drift apart.
+- To add an effect: add an entry to `CATALOG` in `effects.js` (label,
+  description, `params` metadata and a `render(elapsedSeconds,
+  fixtureCount, options)` function) and a defaults object under `effects`
+  in `config.js`. The dashboard tile, Settings form, validation and schedule
+  picker all come from that automatically.
+
+## Frontend / styling
+
+- No framework, no bundler: `public/index.html` + ES modules in `public/js/`.
+- Styling is Tailwind CSS v4. The source is `src/styles.css` (brand colors
+  are built around the logo's `#48B9FF`; headings use Rajdhani to match the
+  logo lettering). After changing classes or styles, rebuild with
+  `npm run build:css` (or `npm run watch:css` while developing). The built
+  `public/css/app.css` is committed, so the cafe PC never needs a build step.
+- Icons (Lucide) and fonts are served locally from `node_modules`, so the
+  dashboard works without internet. `start.bat` runs `npm install` on every
+  launch so packages added by an update get installed.
 
 ## API
 
@@ -157,10 +193,16 @@ section in the UI, or `POST /api/effect/start { "name": "blueWave" }` /
 - `POST /api/reconnect` - re-scan for the FTDI USB-DMX cable and reopen the
   connection (also available as a "Reconnect" button in the UI, shown
   whenever the status indicator goes red)
-- `POST /api/effect/start { name }` - start an animated effect (currently
-  just `"blueWave"`); cancelled automatically by any manual color change
+- `POST /api/effect/start { name }` - start an animated effect (see the
+  Effects table above); cancelled automatically by any manual color change
 - `POST /api/effect/stop` - stop the running effect and hold the last
   static color
+- `GET  /api/config` - `{ config, defaults }` (live settings + factory defaults)
+- `PUT  /api/config { config }` - validate, save to `settings.json` and apply;
+  400 with `{ errors: [...] }` if anything is invalid
+- `POST /api/config/reset` - delete `settings.json`, back to `config.js`
+- `GET  /api/ports` - list serial ports (for the COM port picker)
+- `GET  /api/schedule` / `POST /api/schedule { enabled?, hours?, openEffect? }`
 - `GET  /api/update/status` - `{ branch, localCommit, remoteCommit, behind, ahead, updateAvailable, checkedAt, error }`
 - `POST /api/update/check` - force an immediate `git fetch` + recompute
 - `POST /api/update/pull` - fast-forward `git pull`; refuses if there are
@@ -178,7 +220,8 @@ is behind `origin` with a **Pull Update** button.
   (`gitUpdater.js`); the dashboard itself polls the cached result every 5
   minutes, so it never triggers a network call on its own.
 - Pulling is fast-forward-only and refuses if there are uncommitted local
-  changes (e.g. a hand-edited `config.js`) - commit or stash first.
+  changes - commit or stash first. (Settings saved from the app live in the
+  gitignored `settings.json`, so they don't count.)
 - **Pulling does NOT restart the server.** Node doesn't hot-reload changed
   files on a running process, so new code only takes effect once you close
   the server window and re-run `start.bat`. The UI reminds you of this

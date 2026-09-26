@@ -1,9 +1,10 @@
 // ---------------------------------------------------------------------------
 // scheduleManager.js
 //
-// Manages business-hours scheduling: automatically starts the Blue Wave
-// effect when the cafe opens and blacks out when it closes, all in
-// Eastern Time (handles EST/EDT daylight saving automatically).
+// Manages business-hours scheduling: automatically starts the chosen effect
+// (schedule.openEffect, Blue Wave by default) when the cafe opens and blacks
+// out when it closes, all in Eastern Time (handles EST/EDT daylight saving
+// automatically).
 //
 // Schedule data is persisted in schedule.json so staff can edit it from
 // the dashboard without restarting the server.
@@ -20,6 +21,7 @@ const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 // Keys 0-6 = Sun-Sat. close < open means the session crosses midnight.
 const DEFAULT_SCHEDULE = {
   enabled: true,
+  openEffect: 'blueWave',
   hours: {
     0: { open: '12:00', close: '02:30' }, // Sunday   12 PM – 2:30 AM
     1: { open: '16:00', close: '02:30' }, // Monday    4 PM – 2:30 AM
@@ -121,11 +123,12 @@ function tick() {
 
   if (open && _lastState !== 'open') {
     _lastState = 'open';
-    console.log('[schedule] Open – starting Blue Wave');
+    const effect = _schedule.openEffect || 'blueWave';
+    console.log(`[schedule] Open – starting ${effect}`);
     try {
-      _controller.startEffect('blueWave');
+      _controller.startEffect(effect);
     } catch (err) {
-      console.error('[schedule] Could not start blueWave:', err.message);
+      console.error(`[schedule] Could not start ${effect}:`, err.message);
     }
   } else if (!open && _lastState !== 'closed') {
     _lastState = 'closed';
@@ -167,6 +170,7 @@ function updateSchedule(updates) {
   const schedule = _schedule || loadSchedule();
 
   if (typeof updates.enabled === 'boolean') schedule.enabled = updates.enabled;
+  if (typeof updates.openEffect === 'string') schedule.openEffect = updates.openEffect;
 
   if (updates.hours && typeof updates.hours === 'object') {
     for (const [day, times] of Object.entries(updates.hours)) {

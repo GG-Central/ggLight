@@ -6,11 +6,14 @@
 const express = require('express');
 const path = require('path');
 const os = require('os');
-const config = require('./config');
+const { SerialPort } = require('serialport');
+const settings = require('./settings');
+const { CATALOG } = require('./effects');
 const DmxController = require('./dmxController');
 const gitUpdater = require('./gitUpdater');
 const scheduleManager = require('./scheduleManager');
 
+const { config } = settings;
 const app = express();
 const controller = new DmxController();
 
@@ -18,6 +21,15 @@ scheduleManager.start(controller);
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Frontend assets served straight out of node_modules / the project root,
+// so the dashboard works fully offline (no CDNs) and the browser runs the
+// exact same effects.js as the server for its previews.
+const nodeModules = path.join(__dirname, 'node_modules');
+app.use('/vendor/lucide', express.static(path.join(nodeModules, 'lucide', 'dist', 'umd')));
+app.use('/vendor/fonts/rajdhani', express.static(path.join(nodeModules, '@fontsource', 'rajdhani')));
+app.use('/vendor/fonts/inter', express.static(path.join(nodeModules, '@fontsource-variable', 'inter')));
+app.get('/shared/effects.js', (req, res) => res.sendFile(path.join(__dirname, 'effects.js')));
 
 function isValidRgb(body) {
   if (!body || typeof body !== 'object') return false;
@@ -71,7 +83,7 @@ app.post('/api/blackout', (req, res) => {
 });
 
 // POST /api/effect/start { name } - start an animated effect (see effects.js
-// / config.js's `effects` section). Overrides whatever static color was
+// / config.js's `effects` defaults). Overrides whatever static color was
 // showing; any manual color change (master/fixture/preset) cancels it.
 app.post('/api/effect/start', (req, res) => {
   const { name } = req.body || {};
@@ -102,6 +114,68 @@ app.post('/api/reconnect', async (req, res) => {
   } catch (err) {
     console.error(`[dmx] reconnect failed: ${err.message}`);
     res.status(503).json({ error: err.message, status: controller.getStatus() });
+  }
+});
+
+// GET /api/config - the live settings plus the factory defaults (so the
+// Settings menu can offer per-section "reset to default").
+app.get('/api/config', (req, res) => {
+  res.json({ config, defaults: settings.getDefaults() });
+});
+
+// Push a settings change out to the hardware: re-layout the frame if the
+// bar count / channel map changed, reconnect if the DMX port/rate changed.
+// A failed reconnect doesn't undo the save - it's reported as a warning so
+// staff can fix the port and try again.
+async function applySettingsChange(changed) {
+  if (changed.dmx) {
+    try {
+      const port = await controller.reconnect();
+      console.log(`[dmx] reconnected on ${port} after settings change`);
+    } catch (err) {
+      console.error(`[dmx] reconnect after settings change failed: ${err.message}`);
+      return `Saved, but could not connect to the DMX cable: ${err.message}`;
+    }
+  }
+  if (changed.layout) controller.applyLayoutChange();
+  return null;
+}
+
+// PUT /api/config { config } - validate, save to settings.json and apply.
+app.put('/api/config', async (req, res) => {
+  let changed;
+  try {
+    changed = settings.save((req.body || {}).config);
+  } catch (err) {
+    return res.status(400).json({ error: err.message, errors: err.errors || [err.message] });
+  }
+  const warning = await applySettingsChange(changed);
+  res.json({ ok: true, config, warning, status: controller.getStatus() });
+});
+
+// POST /api/config/reset - delete settings.json and go back to config.js.
+app.post('/api/config/reset', async (req, res) => {
+  const warning = await applySettingsChange(settings.reset());
+  res.json({ ok: true, config, warning, status: controller.getStatus() });
+});
+
+// GET /api/ports - serial ports currently visible, for the COM port picker
+// in Settings > Hardware. Only runs when staff click "Scan", never on a timer
+// (see README: polling SerialPort.list() starves the DMX write loop).
+app.get('/api/ports', async (req, res) => {
+  try {
+    const ports = await SerialPort.list();
+    res.json({
+      ports: ports.map(p => ({
+        path: p.path,
+        manufacturer: p.manufacturer || null,
+        vendorId: p.vendorId || null,
+        isDmx: (p.vendorId || '').toLowerCase() === config.dmx.ftdiVendorId,
+      })),
+      current: controller.portPath,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 
@@ -137,6 +211,10 @@ app.post('/api/schedule', (req, res) => {
 
   if (body.enabled !== undefined && typeof body.enabled !== 'boolean') {
     return res.status(400).json({ error: 'enabled must be a boolean.' });
+  }
+
+  if (body.openEffect !== undefined && !CATALOG[body.openEffect]) {
+    return res.status(400).json({ error: `Unknown effect "${body.openEffect}".` });
   }
 
   if (body.hours !== undefined) {
